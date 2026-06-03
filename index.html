@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Calculadora Inteligente Ultra V3</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #ffffff;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+        }
+        .calc-container {
+            width: 100%;
+            flex: 1;
+            background: var(--card);
+            display: flex;
+            flex-direction: column;
+            padding: 15px;
+        }
+        /* Abas de Navegação */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 15px;
+            background: #f1f5f9;
+            padding: 5px;
+            border-radius: 10px;
+            overflow-x: auto;
+            width: 100%;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px 2px;
+            border: none;
+            background: none;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+            border-radius: 8px;
+            color: #64748b;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+        .tab-content {
+            display: none;
+            flex: 1;
+        }
+        .tab-content.active {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            flex: 1;
+        }
+        /* Tela da Calculadora */
+        .display {
+            background: #f1f5f9;
+            padding: 20px;
+            font-size: 36px;
+            text-align: right;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            word-break: break-all;
+        }
+        /* Grid de Botões Expandido para ocupar o resto da tela */
+        .grid-botoes {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            flex: 1;
+        }
+        button.calc-btn {
+            width: 100%;
+            height: 100%;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            background: #e2e8f0;
+            transition: filter 0.1s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        button.calc-btn:active {
+            filter: brightness(0.9);
+        }
+        button.op { background: #fee2e2; color: #ef4444; }
+        button.eq { background: #dbeafe; color: #2563eb; }
+        button.clear { background: #fef08a; color: #a16207; }
+        button.back { background: #ffe4e6; color: #e11d48; }
+        
+        /* Formulários Geral */
+        .form-group {
+            margin-bottom: 12px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            box-sizing: border-box;
+            background: white;
+        }
+        .action-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .resultado-box {
+            margin-top: 15px;
+            padding: 12px;
+            background: #f0fdf4;
+            border-left: 4px solid #22c55e;
+            border-radius: 4px;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+        .item-troco {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed #cbd5e1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="calc-container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('padrao')">Padrão</button>
+        <button class="tab-btn" onclick="switchTab('equacoes')">Equações</button>
+        <button class="tab-btn" onclick="switchTab('conversores')">📐 Conversor</button>
+        <button class="tab-btn" onclick="switchTab('troco')">💸 Troco</button>
+    </div>
+
+    <div id="padrao" class="tab-content active">
+        <div class="display" id="calc-display">0</div>
+        <div class="grid-botoes">
+            <button class="calc-btn clear" onclick="limparCalc()">C</button>
+            <button class="calc-btn back" onclick="apagarUltimo()">⌫</button>
+            <button class="calc-btn op" onclick="addOp('%')">%</button>
+            <button class="calc-btn op" onclick="addOp('**')">xʸ</button>
+            <button class="calc-btn op" onclick="addOp('/')">/</button>
+            
+            <button class="calc-btn" onclick="addNum('7')">7</button>
+            <button class="calc-btn" onclick="addNum('8')">8</button>
+            <button class="calc-btn" onclick="addNum('9')">9</button>
+            <button class="calc-btn op" onclick="addOp('*')">x</button>
+            <button class="calc-btn op" onclick="calcEspecial('raiz')">√</button>
+            
+            <button class="calc-btn" onclick="addNum('4')">4</button>
+            <button class="calc-btn" onclick="addNum('5')">5</button>
+            <button class="calc-btn" onclick="addNum('6') text">6</button>
+            <button class="calc-btn op" onclick="addOp('-')">-</button>
+            <button class="calc-btn op" onclick="calcEspecial('fat')">n!</button>
+            
+            <button class="calc-btn" onclick="addNum('1')">1</button>
+            <button class="calc-btn" onclick="addNum('2')">2</button>
+            <button class="calc-btn" onclick="addNum('3')">3</button>
+            <button class="calc-btn op" onclick="addOp('+')">+</button>
+            <button class="calc-btn eq" style="grid-row: span 2;" onclick="calcularTotal()">=</button>
+            
+            <button class="calc-btn" style="grid-column: span 2;" onclick="addNum('0')">0</button>
+            <button class="calc-btn" onclick="addNum('.')">.</button>
+            <button class="calc-btn" style="visibility: hidden;"></button>
+        </div>
+    </div>
+
+    <div id="equacoes" class="tab-content">
+        <div>
+            <h3 style="margin-top:0;">Grau da Equação:</h3>
+            <select id="grau-equacao" onchange="mudarInputsEquacao()" style="margin-bottom:15px;">
+                <option value="1">1º Grau (ax + b = 0)</option>
+                <option value="2" selected>2º Grau (ax² + bx + c = 0)</option>
+                <option value="3">3º Grau (ax³ + bx² + cx + d = 0)</option>
+            </select>
+            <div id="inputs-equacao"></div>
+        </div>
+        <div>
+            <button class="action-btn" onclick="resolverEquacao()">Resolver Equação</button>
+            <div id="resultado-equacao" class="resultado-box" style="display:none;"></div>
+        </div>
+    </div>
+
+    <div id="conversores" class="tab-content">
+        <div>
+            <h3 style="margin-top:0;">Conversor Multifunções</h3>
+            <div class="form-group">
+                <label>Tipo de Medida:</label>
+                <select id="tipo-conversao" onchange="atualizarUnidadesConversao()">
+                    <option value="comprimento">Comprimento (m, km, cm, etc)</option>
+                    <option value="volume">Volume/Capacidade (L, ml, m³, gal)</option>
+                    <option value="massa">Massa/Peso (kg, g, lb)</option>
+                    <option value="temperatura">Temperatura (°C, °F)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Valor para converter:</label>
+                <input type="number" id="valor-conversao" placeholder="Digite o valor" oninput="executarConversao()">
+            </div>
+            <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                <div style="flex: 1;">
+                    <label>De:</label>
+                    <select id="unidade-de" onchange="executarConversao()"></select>
+                </div>
+                <div style="flex: 1;">
+                    <label>Para:</label>
+                    <select id="unidade-para" onchange="executarConversao()"></select>
+                </div>
+            </div>
+        </div>
+        <div id="resultado-conversao" class="resultado-box" style="display:none; background: #eff6ff; border-left-color: #3b82f6;"></div>
+    </div>
+
+    <div id="troco" class="tab-content">
+        <div>
+            <h3 style="margin-top:0;">Calculadora de Troco Inteligente</h3>
+            <div class="form-group">
+                <label>Valor Total da Compra (R$):</label>
+                <input type="number" id="valor-compra" step="0.01" placeholder="Ex: 45.80">
+            </div>
+            <div class="form-group">
+                <label>Valor Pago pelo Cliente (R$):</label>
+                <input type="number" id="valor-pago" step="0.01" placeholder="Ex: 50.00">
+            </div>
+        </div>
+        <div>
+            <button class="action-btn" onclick="calcularTroco()">Calcular Troco Mínimo</button>
+            <div id="resultado-troco" class="resultado-box" style="display:none; overflow-y: auto; max-height: 250px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.currentTarget.classList.add('active');
+        if(tabId === 'conversores') atualizarUnidadesConversao();
+    }
+
+    let display = document.getElementById('calc-display');
+    let expressao = '';
+
+    function addNum(num) {
+        if (expressao === '0' && num !== '.') expressao = '';
+        expressao += num;
+        display.innerText = expressao;
+    }
+    function addOp(op) {
+        if (expressao === '' && op !== '-') return;
+        expressao += op;
+        display.innerText = expressao;
+    }
+    function limparCalc() {
+        expressao = '';
+        display.innerText = '0';
+    }
+    function apagarUltimo() {
+        if (expressao.length > 0) {
+            if (expressao.endsWith('**')) expressao = expressao.slice(0, -2);
+            else expressao = expressao.slice(0, -1);
+            display.innerText = expressao === '' ? '0' : expressao;
+        }
+    }
+    function calcularTotal() {
+        try {
+            let expressaoTratada = expressao.replace(/%/g, '/100');
+            let res = eval(expressaoTratada);
+            display.innerText = res;
+            expressao = res.toString();
+        } catch {
+            display.innerText = 'Erro';
+            expressao = '';
+        }
+    }
+    function calcEspecial(tipo) {
+        let n = parseFloat(display.innerText);
+        if(isNaN(n)) return;
+        if(tipo === 'raiz') display.innerText = Math.sqrt(n);
+        else if(tipo === 'fat') {
+            if (n < 0) return display.innerText = 'Erro';
+            let f = 1; for(let i=1; i<=n; i++) f *= i;
+            display.innerText = f;
+        }
+        expressao = display.innerText;
+    }
+
+    const opcoesUnidades = {
+        comprimento: [
+            { id: "m", nome: "Metros (m)", fator: 1 },
+            { id: "km", nome: "Quilômetros (km)", fator: 1000 },
+            { id: "cm", nome: "Centímetros (cm)", fator: 0.01 },
+            { id: "mm", nome: "Milímetros (mm)", fator: 0.001 },
+            { id: "mi", nome: "Milhas (mi)", fator: 1609.34 },
+            { id: "pe", nome: "Pés (ft)", fator: 0.3048 }
+        ],
+        volume: [
+            { id: "L", nome: "Litros (L)", fator: 1 },
+            { id: "ml", nome: "Mililitros (ml)", fator: 0.001 },
+            { id: "m3", nome: "Metros Cúbicos (m³)", fator: 1000 },
+            { id: "gal", nome: "Galões Americanos (gal)", fator: 3.78541 }
+        ],
+        massa: [
+            { id: "kg", nome: "Quilogramas (kg)", fator: 1 },
+            { id: "g", nome: "Gramas (g)", fator: 0.001 },
+            { id: "lb", nome: "Libras (lb)", fator: 0.453592 }
+        ],
+        temperatura: [
+            { id: "C", nome: "Celsius (°C)" },
+            { id: "F", nome: "Fahrenheit (°F)" }
+        ]
+    };
+
+    function atualizarUnidadesConversao() {
+        let tipo = document.getElementById('tipo-conversao').value;
+        let seletorDe = document.getElementById('unidade-de');
+        let seletorPara = document.getElementById('unidade-para');
+        let html = opcoesUnidades[tipo].map(un => `<option value="${un.id}">${un.nome}</option>`).join('');
+        seletorDe.innerHTML = html;
+        seletorPara.innerHTML = html;
+        if(seletorPara.options.length > 1) seletorPara.selectedIndex = 1;
+        executarConversao();
+    }
+
+    function executarConversao() {
+        let tipo = document.getElementById('tipo-conversao').value;
+        let valor = parseFloat(document.getElementById('valor-conversao').value);
+        let de = document.getElementById('unidade-de').value;
+        let para = document.getElementById('unidade-para').value;
+        let box = document.getElementById('resultado-conversao');
+        if (isNaN(valor)) { box.style.display = 'none'; return; }
+        box.style.display = 'block';
+        let resultado = 0;
+        if (tipo === 'temperatura') {
+            if (de === para) resultado = valor;
+            else if (de === 'C' && para === 'F') resultado = (valor * 9/5) + 32;
+            else if (de === 'F' && para === 'C') resultado = (valor - 32) * 5/9;
+        } else {
+            let lista = opcoesUnidades[tipo];
+            let objDe = lista.find(item => item.id === de);
+            let objPara = lista.find(item => item.id === para);
+            let valorEmBase = valor * objDe.fator;
+            resultado = valorEmBase / objPara.fator;
+        }
+        box.innerHTML = `<strong>Resultado:</strong> ${valor} ${de} = <h2>${resultado.toFixed(4).replace(/\.?0+$/, "")} ${para}</h2>`;
+    }
+
+    function mudarInputsEquacao() {
+        let grau = document.getElementById('grau-equacao').value;
+        let container = document.getElementById('inputs-equacao');
+        let html = '';
+        if(grau == "1") {
+            html = `<div class="form-group"><label>a:</label><input type="number" id="eq-a"></div><div class="form-group"><label>b:</label><input type="number" id="eq-b"></div>`;
+        } else if(grau == "2") {
+            html = `<div class="form-group"><label>a:</label><input type="number" id="eq-a"></div><div class="form-group"><label>b:</label><input type="number" id="eq-b"></div><div class="form-group"><label>c:</label><input type="number" id="eq-c"></div>`;
+        } else if(grau == "3") {
+            html = `<div class="form-group"><label>a:</label><input type="number" id="eq-a"></div><div class="form-group"><label>b:</label><input type="number" id="eq-b"></div><div class="form-group"><label>c:</label><input type="number" id="eq-c"></div><div class="form-group"><label>d:</label><input type="number" id="eq-d"></div>`;
+        }
+        container.innerHTML = html;
+    }
+    window.onload = mudarInputsEquacao;
+
+    function resolverEquacao() {
+        let grau = document.getElementById('grau-equacao').value;
+        let box = document.getElementById('resultado-equacao');
+        box.style.display = 'block';
+        let a = parseFloat(document.getElementById('eq-a')?.value || 0);
+        let b = parseFloat(document.getElementById('eq-b')?.value || 0);
+        let c = parseFloat(document.getElementById('eq-c')?.value || 0);
+        let d = parseFloat(document.getElementById('eq-d')?.value || 0);
+
+        if(grau == "1") {
+            if(a === 0) return box.innerHTML = "Erro: 'a' não pode ser 0.";
+            box.innerHTML = `<strong>Raiz x:</strong> ${(-b / a).toFixed(4)}`;
+        } else if(grau == "2") {
+            if(a === 0) return box.innerHTML = "Erro: 'a' não pode ser 0.";
+            let delta = (b*b) - (4*a*c);
+            if(delta < 0) box.innerHTML = `Delta = ${delta}<br><strong>Sem raízes reais.</strong>`;
+            else {
+                let x1 = (-b + Math.sqrt(delta)) / (2*a);
+                let x2 = (-b - Math.sqrt(delta)) / (2*a);
+                box.innerHTML = `Delta = ${delta}<br><strong>x₁:</strong> ${x1.toFixed(4)}<br><strong>x₂:</strong> ${x2.toFixed(4)}`;
+            }
+        } else if(grau == "3") {
+            if(a === 0) return box.innerHTML = "Erro: 'a' não pode ser 0.";
+            let f = x => a*x*x*x + b*x*x + c*x + d;
+            let x0 = 0; 
+            for (let i = 0; i < 100; i++) {
+                let df = 3*a*x0*x0 + 2*b*x0 + c;
+                if(df === 0) break;
+                let proximoX = x0 - f(x0)/df;
+                if(Math.abs(proximoX - x0) < 0.0001) { x0 = proximoX; break; }
+                x0 = proximoX;
+            }
+            box.innerHTML = `<strong>Uma raiz real (x₁):</strong> ${x0.toFixed(4)}`;
+        }
+    }
+
+    function calcularTroco() {
+        let compra = parseFloat(document.getElementById('valor-compra').value);
+        let pago = parseFloat(document.getElementById('valor-pago').value);
+        let box = document.getElementById('resultado-troco');
+
+        if(isNaN(compra) || isNaN(pago)) return alert("Digite os valores.");
+        if(pago < compra) {
+            box.style.display = 'block'; box.style.borderColor = '#ef4444'; box.style.background = '#fef2f2';
+            box.innerHTML = `<strong>Dinheiro insuficiente!</strong> Faltam R$ ${(compra - pago).toFixed(2)}`;
+            return;
+        }
+
+        let trocoTotal = pago - compra;
+        box.style.display = 'block'; box.style.borderColor = '#22c55e'; box.style.background = '#f0fdf4';
+        let html = `<strong>Troco Total: R$ ${trocoTotal.toFixed(2)}</strong><br><br>`;
+        let centavos = Math.round(trocoTotal * 100);
+
+        const dinheiros = [
+            { nome: "Cédula de R$ 200", valor: 20000 }, { nome: "Cédula de R$ 100", valor: 10000 },
+            { nome: "Cédula de R$ 50", valor: 5000 }, { nome: "Cédula de R$ 20", valor: 2000 },
+            { nome: "Cédula de R$ 10", valor: 1000 }, { nome: "Cédula de R$ 5", valor: 500 },
+            { nome: "Cédula de R$ 2", valor: 200 }, { nome: "Moeda de R$ 1,00", valor: 100 },
+            { nome: "Moeda de R$ 0,50", valor: 50 }, { nome: "Moeda de R$ 0,25", valor: 25 },
+            { nome: "Moeda de R$ 0,10", valor: 10 }, { nome: "Moeda de R$ 0,05", valor: 5 },
+            { nome: "Moeda de R$ 0,01", valor: 1 }
+        ];
+
+        let temTroco = false;
+        dinheiros.forEach(item => {
+            if (centavos >= item.valor) {
+                let qtd = Math.floor(centavos / item.valor);
+                centavos %= item.valor;
+                temTroco = true;
+                html += `<div class="item-troco"><span>${item.nome}</span> <strong>x ${qtd}</strong></div>`;
+            }
+        });
+        if(!temTroco && trocoTotal > 0) html += "Valor exato.";
+        else if (trocoTotal === 0) html = "<strong>Sem troco. Valor pago exato!</strong>";
+        box.innerHTML = html;
+    }
+</script>
+</body>
+</html>
